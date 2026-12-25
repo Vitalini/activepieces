@@ -9,6 +9,13 @@ export { createEvent } from './origins/create-event';
 export { createEventsBatch } from './origins/create-events-batch';
 export { createPurchasesBatch } from './origins/create-purchases-batch';
 export { refund } from './origins/refund';
+export { createAffiliateMember } from './origins/create-affiliate-member';
+export { createAffiliateMembersBatch } from './origins/create-affiliate-members-batch';
+// Catalog
+export { createOrUpdateProduct } from './products/create-or-update-product';
+export { createOrUpdateProductsBatch } from './products/create-or-update-products-batch';
+export { listCampaigns } from './campaigns/list-campaigns';
+export { listTrafficSources } from './traffic-sources/list-traffic-sources';
 // Loyalty
 export { getLoyaltyRedeemActions } from './loyalty/get-loyalty-redeem-actions';
 // Referral

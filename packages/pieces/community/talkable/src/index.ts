@@ -15,6 +15,12 @@ import {
   updatePerson,
   updateReferralStatus,
   claimOffer,
+  createAffiliateMember,
+  createAffiliateMembersBatch,
+  createOrUpdateProduct,
+  createOrUpdateProductsBatch,
+  listCampaigns,
+  listTrafficSources,
 } from './lib/actions';
 import { talkableAuth } from './lib/common/auth';
 import { TALKABLE_API_URL } from './lib/common/constants';
@@ -45,6 +51,12 @@ export const talkable = createPiece({
     getLoyaltyRedeemActions,
     updateReferralStatus,
     claimOffer,
+    createAffiliateMember,
+    createAffiliateMembersBatch,
+    createOrUpdateProduct,
+    createOrUpdateProductsBatch,
+    listCampaigns,
+    listTrafficSources,
     createCustomApiCallAction({
       baseUrl: () => TALKABLE_API_URL,
       auth: talkableAuth,

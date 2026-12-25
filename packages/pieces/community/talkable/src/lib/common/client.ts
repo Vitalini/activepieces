@@ -15,7 +15,9 @@ async function request({ auth, method, path, query, body }: TalkableRequestParam
 
 function toOriginData(propsValue: Record<string, unknown>): Record<string, unknown> {
   const isUntouchedItems = JSON.stringify(propsValue['items']) === '{}';
-  return Object.fromEntries(Object.entries(propsValue).filter(([name]) => name !== 'auth' && !(name === 'items' && isUntouchedItems)));
+  const isUntouchedWallet = JSON.stringify(propsValue['wallet_platforms']) === '[]';
+  const omitted = ['auth', ...(isUntouchedItems ? ['items'] : []), ...(isUntouchedWallet ? ['wallet_platforms'] : [])];
+  return Object.fromEntries(Object.entries(propsValue).filter(([name]) => !omitted.includes(name)));
 }
 
 function encodePathSegment(segment: string): string {

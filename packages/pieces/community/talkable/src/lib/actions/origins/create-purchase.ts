@@ -5,6 +5,7 @@ import {
 import { HttpMethod } from '@activepieces/pieces-common';
 import { talkableAuth } from '../../common/auth';
 import { talkableClient } from '../../common/client';
+import { originAttributionProps } from '../../common/props';
 
 export const createPurchase = createAction({
   name: 'create_purchase',
@@ -121,6 +122,7 @@ export const createPurchase = createAction({
       description: 'Items of the purchase. Example: [{"price": 10, "quantity": 1, "product_id": "SKU1"}]',
       required: false,
     }),
+    ...originAttributionProps,
   },
   async run(context) {
     const { site, api_key } = context.auth.props;

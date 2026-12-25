@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMockActionContext, InputPropertyMap } from '@activepieces/pieces-framework';
+import { InputPropertyMap } from '@activepieces/pieces-framework';
 import { talkable } from '../src';
+import { runAction } from './run-action';
 
 const sendRequest = vi.fn();
 
@@ -87,13 +88,13 @@ describe('connection', () => {
   });
 });
 
-describe('items of a purchase or an event', () => {
-  it.each(['create_purchase', 'create_event'])('%s leaves out only an empty object', async (action) => {
+describe('untouched fields of a purchase or an event', () => {
+  it.each(['create_purchase', 'create_event'])('%s leaves out only empty items and wallet platforms', async (action) => {
     sendRequest.mockResolvedValue({ status: 201, headers: {}, body: { ok: true } });
     const untouched = { email: EMAIL, subtotal: 0, custom_properties: {}, sharing_channels: [], coupon_codes: [] };
     const items = [{ price: 0, quantity: 1, product_id: 'SKU1', custom: {} }];
 
-    await runAction({ action, propsValue: { ...untouched, items: {} } });
+    await runAction({ action, propsValue: { ...untouched, items: {}, wallet_platforms: [] } });
     await runAction({ action, propsValue: { ...untouched, items } });
     await runAction({ action, propsValue: { ...untouched, custom_properties: { auth: 'x', items: {} }, items: [] } });
 
@@ -135,7 +136,7 @@ it('claim-offer keeps the emails out of an HTTP error', async () => {
 });
 
 function existingActions(): { name: string; props: InputPropertyMap }[] {
-  return Object.values(talkable.actions()).filter((action) => action.name !== 'custom_api_call');
+  return Object.values(talkable.actions()).filter((action) => action.name in EXISTING_ACTIONS);
 }
 
 function dropdownValues({ action, prop }: { action: string; prop: string }): unknown[] {
@@ -144,13 +145,6 @@ function dropdownValues({ action, prop }: { action: string; prop: string }): unk
     throw new Error(`${action}.${prop} is not a static dropdown`);
   }
   return property.options.options.map((option: { value: unknown }) => option.value);
-}
-
-function runAction({ action, propsValue }: { action: string; propsValue: Record<string, unknown> }): Promise<unknown> {
-  const target = talkable.actions()[action];
-  const auth = { type: 'CUSTOM_AUTH', props: { site: 'my-site', api_key: 'key-1' } };
-  const context = createMockActionContext<InputPropertyMap>({ propsValue: { ...propsValue, auth } });
-  return Reflect.apply(target.run, target, [{ ...context, auth }]);
 }
 
 function requestCases(): RequestCase[] {
@@ -190,6 +184,20 @@ function requestCases(): RequestCase[] {
       path: `/people/${ENCODED}`,
       body: { site_slug, data: personFields },
     },
+    {
+      action: 'update_person',
+      propsValue: { email: EMAIL, new_email: 'new@x.com', identifier_hash: '42' },
+      method: 'PUT',
+      path: `/people/${ENCODED}`,
+      body: { site_slug, data: { email: 'new@x.com', identifier_hash: '42' } },
+    },
+    ...['purchase', 'event'].map((origin) => ({
+      action: `create_${origin}`,
+      propsValue: { email: EMAIL, segment1: 'CA', utm_source: 'facebook', wallet_platforms: ['ios'] },
+      method: 'POST',
+      path: `/origins/${origin}`,
+      body: { site_slug, data: { email: EMAIL, segment1: 'CA', utm_source: 'facebook', wallet_platforms: ['ios'] } },
+    })),
     {
       action: 'anonymize_person',
       propsValue: { email: EMAIL },
@@ -273,6 +281,18 @@ function requestCases(): RequestCase[] {
 const EMAIL = 'a+b/c@x.com';
 const ENCODED = 'a%2Bb%2Fc%40x.com';
 
+const ADDED_ORIGIN_PROPS = {
+  segment1: 'SHORT_TEXT',
+  segment2: 'SHORT_TEXT',
+  segment3: 'SHORT_TEXT',
+  utm_source: 'SHORT_TEXT',
+  utm_medium: 'SHORT_TEXT',
+  utm_campaign: 'SHORT_TEXT',
+  utm_term: 'SHORT_TEXT',
+  utm_content: 'SHORT_TEXT',
+  wallet_platforms: 'STATIC_MULTI_SELECT_DROPDOWN',
+};
+
 const EXISTING_ACTIONS = {
   find_person: {
     email: 'SHORT_TEXT required',
@@ -292,6 +312,8 @@ const EXISTING_ACTIONS = {
     gated_param_subscribed: 'STATIC_DROPDOWN',
     unsubscribed: 'STATIC_DROPDOWN',
     unsubscribed_at: 'DATE_TIME',
+    new_email: 'SHORT_TEXT',
+    identifier_hash: 'SHORT_TEXT',
   },
   anonymize_person: {
     email: 'SHORT_TEXT required',
@@ -321,6 +343,7 @@ const EXISTING_ACTIONS = {
     shipping_address: 'SHORT_TEXT',
     shipping_zip: 'SHORT_TEXT',
     items: 'JSON',
+    ...ADDED_ORIGIN_PROPS,
   },
   create_purchases_batch: {
     create_offers: 'CHECKBOX',
@@ -349,6 +372,7 @@ const EXISTING_ACTIONS = {
     shipping_address: 'SHORT_TEXT',
     shipping_zip: 'SHORT_TEXT',
     items: 'JSON',
+    ...ADDED_ORIGIN_PROPS,
   },
   create_events_batch: {
     create_offers: 'CHECKBOX',

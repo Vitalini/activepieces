@@ -86,6 +86,16 @@ export const updatePerson = createAction({
       description: undefined,
       required: false,
     }),
+    new_email: Property.ShortText({
+      displayName: 'New email',
+      description: 'Replaces the email of the person',
+      required: false,
+    }),
+    identifier_hash: Property.ShortText({
+      displayName: 'Identifier hash',
+      description: 'Your own unique identifier of the person',
+      required: false,
+    }),
   },
   async run(context) {
     const { site, api_key } = context.auth.props;
@@ -100,6 +110,8 @@ export const updatePerson = createAction({
       gated_param_subscribed,
       unsubscribed,
       unsubscribed_at,
+      new_email,
+      identifier_hash,
     } = context.propsValue;
     return talkableClient.request({
       auth: { api_key },
@@ -117,6 +129,8 @@ export const updatePerson = createAction({
           gated_param_subscribed,
           unsubscribed,
           unsubscribed_at,
+          email: new_email,
+          identifier_hash,
         },
       },
     });
